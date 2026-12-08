@@ -755,3 +755,33 @@ static AtmResult runOOPATM() {
     }
     return atm.run();
 }
+//  PART B - FUNCTIONAL IMPLEMENTATION
+//  Same ATM problem, functional style:
+
+namespace functional {
+
+    // One history line. A plain data record with no behavior.
+    struct Transaction {
+        string type;
+        double amount;
+        double balanceAfter;
+        string timestamp;
+    };
+
+    //  Account: a plain data structure (no methods, no hidden state) 
+    // Compare with the OOP class: there, data and behaviour live together; here
+    // the data is a simple struct and the behaviour lives in separate functions.
+    // The rules (minBalance / withdrawLimit) are stored as DATA instead of being
+    // supplied by virtual functions in subclasses.
+    struct Account {
+        string number;
+        string holder;
+        string pin;               // never printed anywhere
+        double balance;
+        int    failedAttempts;
+        bool   locked;
+        string type;              // "SAVINGS" or "CURRENT"
+        double minBalance;        // rule stored as data
+        double withdrawLimit;     // rule stored as data
+        vector<Transaction> history;
+    };
