@@ -149,3 +149,10 @@ namespace rules {
         if (name.size() > 40) return "Name is too long (max 40 characters).";
         return "";
     }
+    // Checks the FORMAT of an account number (uniqueness is checked separately,
+    // because it depends on which accounts already exist).
+    inline string validateAccountNumberFormat(const string& number) {
+        if (number.size() != ACCOUNT_NUMBER_LENGTH || !allDigits(number))
+            return "Account number must be exactly 10 digits.";
+        return "";
+    }
