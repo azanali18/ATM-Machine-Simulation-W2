@@ -288,3 +288,22 @@ static optional<NewAccountForm> promptNewAccountForm(
 
     // 4. Account type.
     f.savings = (readInt("Account type (1 = Savings, 2 = Current): ", 1, 2) == 1);
+    // 5. Balance is read as text, converted, then checked against the minimum
+        //    balance rule of the chosen account type.
+    string balText;
+    auto balanceValidator = [&](const string& s) -> string {
+        try {
+            size_t pos = 0;
+            double v = stod(s, &pos);
+            if (pos != s.size()) return "Enter a valid number.";   // e.g. "12abc"
+            return rules::validateInitialBalance(f.savings, v);
+        }
+        catch (...) {
+            return "Enter a valid number.";                        // e.g. "abc"
+        }
+        };
+    if (!promptUntilValid("Initial balance (PKR): ", balText, balanceValidator))
+        return nullopt;
+    f.balance = stod(balText);
+    return f;
+}
