@@ -100,3 +100,8 @@ static string readLine(const string& prompt) {
     if (!getline(cin, s)) endOfInput();
     return trim(s);
 }
+// Output helpers 
+// Prints a horizontal divider line, e.g. "  --------------------------------".
+static void printLine(char c = '-', int n = 50) {
+    cout << "  " << string(n, c) << "\n";
+}
