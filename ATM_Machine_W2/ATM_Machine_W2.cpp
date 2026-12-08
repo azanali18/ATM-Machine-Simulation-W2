@@ -586,3 +586,44 @@ private:
             ? "  PIN changed successfully.\n"
             : "  [!] Failed (wrong old PIN, or new PIN is not 4 digits).\n");
     }
+
+    // The customer menu 
+    // Runs until the customer chooses Logout (7) or Exit (8).
+    //   7 Logout -> forget the logged-in account, return LoggedOut
+    //               (run() then shows the first menu again).
+    //   8 Exit   -> forget the logged-in account, return ExitProgram
+    //               (run() passes it up to main(), which ends the program).
+    // The menu is only reachable after login() succeeded, so a customer can
+    // never perform banking operations without logging in.
+    SessionResult session() {
+        while (true) {
+            cout << "\n  Welcome, " << current_->getHolderName()
+                << " [" << current_->getType() << "]\n";
+            cout << "  1. Balance Inquiry\n"
+                "  2. Deposit\n"
+                "  3. Withdraw\n"
+                "  4. Transfer\n"
+                "  5. Mini Statement\n"
+                "  6. Change PIN\n"
+                "  7. Logout\n"
+                "  8. Exit\n";
+            int c = readInt("Select: ", 1, 8);
+
+            switch (c) {
+            case 1: showBalance();   break;
+            case 2: depositMoney();  break;
+            case 3: withdrawMoney(); break;
+            case 4: transferMoney(); break;
+            case 5: showStatement(); break;
+            case 6: changePin();     break;
+            case 7:
+                current_ = nullptr;                       // log out
+                cout << "  Logged out. Thank you!\n";
+                return SessionResult::LoggedOut;
+            default:                                      // 8
+                current_ = nullptr;                       // log out first, then...
+                cout << "  Exiting the ATM. Goodbye!\n";
+                return SessionResult::ExitProgram;        // ...ask for a full exit
+            }
+        }
+    }
