@@ -462,3 +462,11 @@ public:
             if (t.getType() == "DEPOSIT") total += t.getAmount();
         return total;
     }
+    // Polymorphic summary: works for any account type 
+    // getType()/getMinBalance()/getWithdrawalLimit() are virtual, so the same
+    // call prints the right values for Savings and for Current. The PIN is
+    // not passed on (see printAccountSummary).
+    void printSummary() const {
+        printAccountSummary(getType(), accountNumber_, holderName_, balance_,
+            getMinBalance(), getWithdrawalLimit(), locked_);
+    }
