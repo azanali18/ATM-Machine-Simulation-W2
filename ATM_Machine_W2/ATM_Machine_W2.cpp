@@ -84,3 +84,11 @@ static double readAmount(const string& prompt) {
         cout << "  [!] Invalid amount. Try again.\n";
     }
 }
+// Removes leading/trailing whitespace (also strips a stray '\r' from Windows
+// line endings), so " 1234 " and "1234" are treated the same.
+static string trim(const string& s) {
+    size_t b = s.find_first_not_of(" \t\r\n");
+    if (b == string::npos) return "";                 // string was all spaces
+    size_t e = s.find_last_not_of(" \t\r\n");
+    return s.substr(b, e - b + 1;
+}
