@@ -422,3 +422,20 @@ public:
         return true;
     }
 
+    // Banking operations (each MUTATES this object's state) 
+    bool deposit(double amt) {
+        if (amt <= 0) return false;                       // reject invalid amount
+        balance_ += amt;
+        history_.emplace_back("DEPOSIT", amt, balance_);
+        return true;
+    }
+
+    // Uses canDebit(), which uses the polymorphic getWithdrawalLimit() and
+    // getMinBalance(), so the same code enforces different rules for Savings
+    // and Current accounts.
+    bool withdraw(double amt) {
+        if (!canDebit(amt)) return false;
+        balance_ -= amt;
+        history_.emplace_back("WITHDRAW", amt, balance_);
+        return true;
+    }
