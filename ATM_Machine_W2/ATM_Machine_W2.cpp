@@ -708,3 +708,50 @@ public:
         cout << "\n  --- Accounts registered with this ATM (polymorphic listing) ---\n";
         for (const auto& a : accounts_) a->printSummary();
     }
+
+    // Main ATM loop (the card-insertion menu).
+    //   1 Insert Card  -> login(); on success open the customer session
+    //   2 Show All     -> list accounts (no PINs)
+    //   3 Add Account  -> registration form
+    //   4 Exit         -> return ReturnToMainMenu (main shows the main menu)
+    // If the customer picks Exit (8) inside the session, session() reports
+    // ExitProgram and we immediately pass that request on to main().
+    AtmResult run() {
+        while (true) {
+            cout << "\n  ATM Machine through OOP implementation\n"
+                "  1. Insert Card (Login)\n"
+                "  2. Show All Accounts\n"
+                "  3. Add New Account\n"
+                "  4. Exit\n";
+            int c = readInt("Select: ", 1, 4);
+
+            switch (c) {
+            case 1: {
+                Account* acc = login();
+                if (acc) {
+                    current_ = acc;
+                    if (session() == SessionResult::ExitProgram)
+                        return AtmResult::ExitProgram;        // propagate to main()
+                    // LoggedOut: simply loop and show this first menu again.
+                }
+                break;
+            }
+            case 2: printAllAccounts();      break;
+            case 3: addAccountInteractive(); break;
+            default: return AtmResult::ReturnToMainMenu;      // 4
+            }
+        }
+    }
+};
+
+// Builds an ATM pre-loaded with the shared sample accounts and runs it.
+// Returns whatever the ATM reports, so main() knows whether to show the main
+// menu again or close the program.
+static AtmResult runOOPATM() {
+    ATM atm;
+    for (const auto& s : SEED_ACCOUNTS) {
+        if (s.savings) atm.addAccount(make_unique<SavingsAccount>(s.number, s.name, s.pin, s.balance));
+        else           atm.addAccount(make_unique<CurrentAccount>(s.number, s.name, s.pin, s.balance));
+    }
+    return atm.run();
+}
