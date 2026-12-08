@@ -675,3 +675,20 @@ public:
     }
 
     size_t accountCount() const { return accounts_.size(); }
+    // Takes OWNERSHIP of an account (unique_ptr is moved into the vector).
+    void addAccount(unique_ptr<Account> a) { accounts_.push_back(std::move(a)); }
+
+    // Validates and registers a new account. Returns "" on success, or the
+    // reason it was rejected. Chooses the right DERIVED class (polymorphism:
+    // both are stored as unique_ptr<Account>).
+    string registerAccount(const string& name, const string& number,
+        const string& pin, bool savings, double balance)
+    {
+        string err = rules::checkNewAccount(name, number, pin, savings, balance,
+            findAccount(number) != nullptr);
+        if (!err.empty()) return err;
+
+        if (savings) addAccount(make_unique<SavingsAccount>(number, name, pin, balance));
+        else         addAccount(make_unique<CurrentAccount>(number, name, pin, balance));
+        return "";
+    }
