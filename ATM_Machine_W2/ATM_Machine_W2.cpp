@@ -105,3 +105,11 @@ static string readLine(const string& prompt) {
 static void printLine(char c = '-', int n = 50) {
     cout << "  " << string(n, c) << "\n";
 }
+// Formats a number as money, e.g. 15000 -> "PKR 15000.00".
+// Returns a string (instead of changing cout's flags) so output stays
+// consistent everywhere in the program.
+static string money(double v) {
+    ostringstream os;
+    os << "PKR " << fixed << setprecision(2) << v;
+    return os.str();
+}
