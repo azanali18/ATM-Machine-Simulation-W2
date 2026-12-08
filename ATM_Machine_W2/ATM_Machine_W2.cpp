@@ -366,6 +366,7 @@ protected:
     bool                locked_;
     int                 failedAttempts_;
     vector<Transaction> history_;
+
     // The rule shared by withdraw() and transferOut(): the amount must be
     // positive, within this account type's per-transaction limit, and must not
     // push the balance below this account type's minimum balance.
@@ -376,3 +377,23 @@ protected:
         if (amt <= 0 || amt > getWithdrawalLimit()) return false;   // limit rule
         return balance_ - amt >= getMinBalance();                   // minimum-balance rule
     }
+public:
+    static constexpr int MAX_PIN_ATTEMPTS = rules::MAX_PIN_ATTEMPTS;
+
+    Account(string num, string name, string pin, double bal)
+        : accountNumber_(std::move(num)), holderName_(std::move(name)),
+        pin_(std::move(pin)), balance_(bal),
+        locked_(false), failedAttempts_(0) {
+    }
+    // Virtual destructor: required because Account objects are deleted through
+        // base-class pointers (unique_ptr<Account>). Without it, the derived
+        // part of the object would not be destroyed correctly.
+    virtual ~Account() = default;
+
+    //  Pure virtual functions: INHERITANCE + POLYMORPHISM
+    // Each derived class supplies its own answer. Base-class code such as
+    // withdraw() calls these and automatically gets the right rule for the
+    // actual account type at runtime.
+    virtual string getType()            const = 0;
+    virtual double getMinBalance()      const = 0;
+    virtual double getWithdrawalLimit() const = 0;
