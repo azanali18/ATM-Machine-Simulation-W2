@@ -61,7 +61,7 @@ static int readInt(const string& prompt, int lo, int hi) {
     int v = 0;
     while (true) {
         cout << "  " << prompt;
-        (cin >> v && v >= lo && v <= hi) {
+      if  (cin >> v && v >= lo && v <= hi) {
             clearInputBuffer(); return v;
         }
         if (cin.eof()) endOfInput();     // stream closed -> stop asking
