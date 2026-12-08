@@ -175,3 +175,15 @@ namespace rules {
             money(minBalanceFor(savings)) + ".";
         return "";
     }
+    // Runs every check for a new account in one go. "numberTaken" tells us whether
+    // the account number already exists (each paradigm looks that up in its own
+    // data structure and passes the answer in).
+    inline string checkNewAccount(const string& name, const string& number,
+        const string& pin, bool savings, double balance,
+        bool numberTaken)
+    {
+        string e;
+        if (!(e = validateName(name)).empty())                 return e;
+        if (!(e = validateAccountNumberFormat(number)).empty()) return e;
+        if (numberTaken) return "That account number is already registered.";
+        if (!(e = validatePin(pin)).empty())
