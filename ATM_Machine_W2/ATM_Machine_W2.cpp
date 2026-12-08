@@ -272,3 +272,19 @@ static optional<NewAccountForm> promptNewAccountForm(
     // 1. Holder name.
     if (!promptUntilValid("Account holder name: ", f.name, rules::validateName))
         return nullopt;
+    // 2. Account number: correct format AND not already registered.
+    auto numberValidator = [&](const string& s) -> string {
+        string e = rules::validateAccountNumberFormat(s);
+        if (!e.empty()) return e;
+        if (numberExists(s)) return "That account number is already registered.";
+        return "";
+        };
+    if (!promptUntilValid("Account number (10 digits): ", f.number, numberValidator))
+        return nullopt;
+
+    // 3. PIN (exactly 4 digits).
+    if (!promptUntilValid("Four-digit PIN: ", f.pin, rules::validatePin))
+        return nullopt;
+
+    // 4. Account type.
+    f.savings = (readInt("Account type (1 = Savings, 2 = Current): ", 1, 2) == 1);
