@@ -413,3 +413,12 @@ public:
         if (++failedAttempts_ >= MAX_PIN_ATTEMPTS) locked_ = true;
         return false;
     }
+    // Changing the PIN needs the old PIN and a valid new (4-digit) PIN.
+    bool changePIN(const string& oldPin, const string& newPin) {
+        if (oldPin != pin_) return false;
+        if (!rules::isValidPin(newPin)) return false;
+        pin_ = newPin;
+        history_.emplace_back("PIN-CHG", 0.0, balance_);
+        return true;
+    }
+
