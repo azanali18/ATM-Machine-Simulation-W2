@@ -323,3 +323,23 @@ static const SeedAccount SEED_ACCOUNTS[] = {
     { "1005551234", "Usman Tariq",     "4321", true,   45500.50 },
     { "1007894561", "Ayesha Siddiqui", "9999", false, 250000.00 }
 };
+//  PART A - OBJECT-ORIENTED IMPLEMENTATION
+//  Classes: Transaction, Account (abstract) -> SavingsAccount / CurrentAccount,
+//  and ATM (owns the accounts and runs the menus).
+
+// Transaction: one line of an account's history 
+// Stores the type (DEPOSIT, WITHDRAW...), amount, balance after the operation,
+// and the time. 
+// (encapsulation).
+class Transaction {
+private:
+    string type_;
+    double amount_;
+    double balanceAfter_;
+    string timestamp_;
+public:
+    // The timestamp is taken from the clock automatically when the object is made.
+    Transaction(string type, double amount, double bal)
+        : type_(std::move(type)), amount_(amount),
+        balanceAfter_(bal), timestamp_(nowTimestamp()) {
+    }
