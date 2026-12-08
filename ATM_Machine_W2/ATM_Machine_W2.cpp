@@ -139,3 +139,7 @@ namespace rules {
             all_of(s.begin(), s.end(),
                 [](char c) { return isdigit(static_cast<unsigned char>(c)) != 0; });
     }
+    // A valid PIN is exactly four digits.
+    inline bool isValidPin(const string& pin) {
+        return pin.size() == PIN_LENGTH && allDigits(pin);
+    }
