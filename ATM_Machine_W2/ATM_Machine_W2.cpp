@@ -31,3 +31,15 @@ static string nowTimestamp() {
 #else
     localtime_r(&t, &lt);
 #endif
+    char buf[32];
+    strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S", &lt);
+    return string(buf);
+}
+
+// Input validation
+
+// A tiny "marker" type that is THROWN when the input stream closes (Ctrl+D /
+// Ctrl+Z, or piped input that ran out). Without this, the read loops below
+// would retry forever. It is caught once, in main(), so the program can
+// shut down cleanly - objects are destroyed normally and no exit() is needed.
+struct InputClosed {};
