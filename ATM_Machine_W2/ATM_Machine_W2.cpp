@@ -439,3 +439,12 @@ public:
         history_.emplace_back("WITHDRAW", amt, balance_);
         return true;
     }
+    // Sending side of a transfer. It follows the same limit and minimum-balance
+    // rules as withdraw() (via canDebit) so both paradigms treat transfers
+    // equivalently.
+    bool transferOut(double amt, const string& toAcc) {
+        if (!canDebit(amt)) return false;
+        balance_ -= amt;
+        history_.emplace_back("TRF-OUT->" + toAcc, amt, balance_);
+        return true;
+    }
