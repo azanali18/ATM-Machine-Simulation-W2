@@ -528,3 +528,40 @@ class ATM {
 private:
     vector<unique_ptr<Account>> accounts_;
     Account* current_ = nullptr;   // logged-in account (not owned); nullptr = nobody
+    //  One small private method per customer-menu operation 
+        // Each one is only ever called from session(), i.e. while current_ points
+        // to a successfully logged-in account.
+
+        // Customer option 1: show the balance.
+    void showBalance() const {
+        cout << "  Balance: " << money(current_->getBalance()) << "\n";
+    }
+
+    // Customer option 2: deposit. The account object validates the amount.
+    void depositMoney() {
+        double a = readAmount("Enter deposit amount: ");
+        if (current_->deposit(a))
+            cout << "  Deposit successful!\n  New balance: "
+            << money(current_->getBalance()) << "\n";
+        else cout << "  [!] Deposit rejected (amount must be greater than zero).\n";
+    }
+
+    // Customer option 3: withdraw. The account object enforces its own limit
+    // and minimum balance.
+    void withdrawMoney() {
+        double a = readAmount("Enter withdrawal amount: ");
+        if (current_->withdraw(a))
+            cout << "  Withdrawal successful!\n  New balance: "
+            << money(current_->getBalance()) << "\n";
+        else cout << "  [!] Rejected (amount limit or minimum-balance rule).\n";
+    }
+
+    // Customer option 4: transfer to another account. The destination is
+    // checked BEFORE asking for the amount, so the user is not asked for an
+    // amount that cannot be used.
+    void transferMoney() {
+        string to = readLine("Destination account: ");
+        if (to == current_->getAccountNumber()) {
+            cout << "  [!] Cannot transfer to same account.\n";
+            return;
+        }
