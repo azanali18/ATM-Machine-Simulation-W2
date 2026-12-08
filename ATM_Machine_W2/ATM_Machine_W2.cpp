@@ -470,3 +470,19 @@ public:
         printAccountSummary(getType(), accountNumber_, holderName_, balance_,
             getMinBalance(), getWithdrawalLimit(), locked_);
     }
+    // Prints the last N transactions (default 10), then the totals.
+    void printStatement(int lastN = 10) const {
+        cout << "\n  --- MINI STATEMENT (" << getType() << ") ---\n";
+        int start = max(0, static_cast<int>(history_.size()) - lastN);
+        if (history_.empty()) cout << "  No transactions.\n";
+        for (int i = start; i < static_cast<int>(history_.size()); ++i) {
+            const auto& t = history_[i];
+            cout << "  " << left << setw(22) << t.getType()
+                << setw(12) << fixed << setprecision(2) << t.getAmount()
+                << setw(14) << t.getBalanceAfter()
+                << "  " << t.getTimestamp() << "\n";
+        }
+        cout << "  Total deposits: " << money(totalDeposits()) << "\n";
+        cout << "  Current Balance: " << money(balance_) << "\n";
+    }
+};
