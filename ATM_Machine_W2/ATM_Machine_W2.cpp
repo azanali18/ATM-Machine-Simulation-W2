@@ -43,3 +43,7 @@ static string nowTimestamp() {
 // would retry forever. It is caught once, in main(), so the program can
 // shut down cleanly - objects are destroyed normally and no exit() is needed.
 struct InputClosed {};
+// Called by the read functions when the input stream has ended.
+[[noreturn]] static void endOfInput() {
+    throw InputClosed{}
+}
