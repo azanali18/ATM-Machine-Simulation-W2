@@ -448,3 +448,8 @@ public:
         history_.emplace_back("TRF-OUT->" + toAcc, amt, balance_);
         return true;
     }
+    // Receiving side of a transfer (always succeeds: money is only added).
+    void transferIn(double amt, const string& fromAcc) {
+        balance_ += amt;
+        history_.emplace_back("TRF-IN<-" + fromAcc, amt, balance_);
+    }
