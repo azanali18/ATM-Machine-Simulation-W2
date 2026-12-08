@@ -642,3 +642,36 @@ private:
         cout << "\n  Account created successfully!\n";
         findAccount(form->number)->printSummary();
     }
+    // Login (first-menu option 1). Returns the account when the card number and
+    // PIN are correct, or nullptr when login fails (unknown/locked account, or
+    // the account just got locked by too many wrong PINs).
+    Account* login() {
+        string accNo = readLine("Account number: ");
+        Account* acc = findAccount(accNo);
+        if (!acc) { cout << "  [!] Account not found.\n"; return nullptr; }
+        if (acc->isLocked()) { cout << "  [!] Account is LOCKED.\n"; return nullptr; }
+
+        // Keep asking for the PIN until it is right or the account locks.
+        while (!acc->isLocked()) {
+            string pin = readLine("PIN: ");
+            if (acc->verifyPIN(pin)) {
+                cout << "  Login successful.\n";
+                return acc;
+            }
+            if (!acc->isLocked())
+                cout << "  [!] Wrong PIN. " << acc->remainingAttempts()
+                << " attempt(s) remaining.\n";
+        }
+        cout << "  [!] Account LOCKED after too many failures.\n";
+        return nullptr;
+    }
+
+public:
+    // Looks an account up by number; nullptr when there is no match.
+    Account* findAccount(const string& accNo) {
+        for (auto& a : accounts_)
+            if (a->getAccountNumber() == accNo) return a.get();
+        return nullptr;
+    }
+
+    size_t accountCount() const { return accounts_.size(); }
