@@ -162,3 +162,7 @@ namespace rules {
         if (!isValidPin(pin)) return "PIN must be exactly 4 digits.";
         return "";
     }
+    // The minimum balance that applies to the chosen account type.
+    inline double minBalanceFor(bool savings) {
+        return savings ? SAVINGS_MIN_BALANCE : CURRENT_MIN_BALANCE;
+    }
