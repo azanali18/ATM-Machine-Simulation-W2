@@ -156,3 +156,9 @@ namespace rules {
             return "Account number must be exactly 10 digits.";
         return "";
     }
+
+    // Same check as isValidPin(), but returns a message for the registration form.
+    inline string validatePin(const string& pin) {
+        if (!isValidPin(pin)) return "PIN must be exactly 4 digits.";
+        return "";
+    }
