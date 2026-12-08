@@ -204,3 +204,8 @@ namespace rules {
 //  Result codes used to implement Logout and Exit
 // (See "HOW LOGOUT AND EXIT WORK" in the header comment.)
 
+// What the CUSTOMER MENU reports back to the ATM's first menu.
+enum class SessionResult {
+    LoggedOut,      // option 7 - go back to the first menu of the same ATM
+    ExitProgram     // option 8 - the customer wants the whole program to close
+};
