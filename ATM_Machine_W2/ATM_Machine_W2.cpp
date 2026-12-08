@@ -404,3 +404,12 @@ public:
     int           remainingAttempts() const {
         return max(0, MAX_PIN_ATTEMPTS - failedAttempts_);
     }
+    //  Authentication 
+    // Correct PIN resets the failure counter. After MAX_PIN_ATTEMPTS wrong
+    // tries the account locks and refuses all further logins.
+    bool verifyPIN(const string& in) {
+        if (locked_) return false;
+        if (in == pin_) { failedAttempts_ = 0; return true; }
+        if (++failedAttempts_ >= MAX_PIN_ATTEMPTS) locked_ = true;
+        return false;
+    }
