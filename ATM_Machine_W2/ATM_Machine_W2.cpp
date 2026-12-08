@@ -132,3 +132,10 @@ namespace rules {
     constexpr int    MAX_PIN_ATTEMPTS = 3;            // wrong PINs before locking
     constexpr size_t PIN_LENGTH = 4;
     constexpr size_t ACCOUNT_NUMBER_LENGTH = 10;
+
+    // True when the string is non-empty and contains only the characters 0-9.
+    inline bool allDigits(const string& s) {
+        return !s.empty() &&
+            all_of(s.begin(), s.end(),
+                [](char c) { return isdigit(static_cast<unsigned char>(c)) != 0; });
+    }
