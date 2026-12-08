@@ -235,3 +235,20 @@ static void printAccountSummary(const string& type, const string& number,
     cout << "  Status  : " << (locked ? "LOCKED" : "ACTIVE") << "\n";
     printLine();
 }
+
+
+// Keeps asking until "validator" accepts the input. A blank line cancels
+// (returns false). The accepted text is stored in "out".
+// "validator" is any function that takes the text and returns an error message
+// ("" means the text is fine).
+static bool promptUntilValid(const string& prompt, string& out,
+    const function<string(const string&)>& validator)
+{
+    while (true) {
+        string s = readLine(prompt);
+        if (s.empty()) return false;                 // blank = cancel
+        string err = validator(s);
+        if (err.empty()) { out = s; return true; }   // accepted
+        cout << "  [!] " << err << "\n";             // rejected -> ask again
+    }
+}
