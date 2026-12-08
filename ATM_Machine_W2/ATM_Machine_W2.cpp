@@ -143,3 +143,9 @@ namespace rules {
     inline bool isValidPin(const string& pin) {
         return pin.size() == PIN_LENGTH && allDigits(pin);
     }
+    // A holder name must be present and not unreasonably long.
+    inline string validateName(const string& name) {
+        if (name.empty())     return "Name cannot be empty.";
+        if (name.size() > 40) return "Name is too long (max 40 characters).";
+        return "";
+    }
