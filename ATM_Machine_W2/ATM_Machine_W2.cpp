@@ -113,3 +113,18 @@ static string money(double v) {
     os << "PKR " << fixed << setprecision(2) << v;
     return os.str();
 }
+
+//  SECTION 2 - SHARED BUSINESS RULES
+//  Both paradigms use the SAME constants and validation functions, so the OOP
+//  and FP ATMs are guaranteed to follow equivalent rules. These are pure
+//  functions: the output depends only on the arguments, nothing is printed.
+//  Every validator returns an error message, or "" when the input is valid.
+
+namespace rules {
+
+    //Account-type rules (Savings vs Current) 
+    constexpr double SAVINGS_MIN_BALANCE = 500.0;
+    constexpr double SAVINGS_WITHDRAW_LIMIT = 50000.0;
+    constexpr double CURRENT_MIN_BALANCE = 0.0;
+    constexpr double CURRENT_WITHDRAW_LIMIT = 200000.0;
+
