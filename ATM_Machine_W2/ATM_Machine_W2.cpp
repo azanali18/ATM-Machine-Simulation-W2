@@ -128,3 +128,7 @@ namespace rules {
     constexpr double CURRENT_MIN_BALANCE = 0.0;
     constexpr double CURRENT_WITHDRAW_LIMIT = 200000.0;
 
+    // Security and format rules 
+    constexpr int    MAX_PIN_ATTEMPTS = 3;            // wrong PINs before locking
+    constexpr size_t PIN_LENGTH = 4;
+    constexpr size_t ACCOUNT_NUMBER_LENGTH = 10;
