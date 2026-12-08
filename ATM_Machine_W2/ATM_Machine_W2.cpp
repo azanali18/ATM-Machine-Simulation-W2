@@ -809,3 +809,13 @@ namespace functional {
         return makeAccount(std::move(num), std::move(name), std::move(pin), bal,
             "CURRENT", rules::CURRENT_MIN_BALANCE, rules::CURRENT_WITHDRAW_LIMIT);
     }
+    //  Core pure functions: debit and credit 
+    // The timestamp is passed IN as a parameter. Reading the clock inside these
+    // functions would make them impure.
+    optional<Account> debit(Account a, double amt, string label, const string& ts) {
+        if (amt <= 0 || amt > a.withdrawLimit) return nullopt;    // limit rule
+        if (a.balance - amt < a.minBalance)    return nullopt;    // minimum-balance rule
+        a.balance -= amt;
+        a.history.push_back({ std::move(label), amt, a.balance, ts });
+        return a;                                                 // the NEW state
+    }
