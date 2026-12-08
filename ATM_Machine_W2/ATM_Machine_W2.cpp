@@ -692,3 +692,13 @@ public:
         else         addAccount(make_unique<CurrentAccount>(number, name, pin, balance));
         return "";
     }
+    // Moves money between two accounts: debit the sender, then credit the
+    // receiver. If the sender's rules reject it, nothing changes.
+    bool transfer(const string& fromNo, const string& toNo, double amt) {
+        Account* src = findAccount(fromNo);
+        Account* dst = findAccount(toNo);
+        if (!src || !dst || src == dst) return false;
+        if (!src->transferOut(amt, toNo)) return false;
+        dst->transferIn(amt, fromNo);
+        return true;
+    }
