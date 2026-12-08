@@ -92,3 +92,11 @@ static string trim(const string& s) {
     size_t e = s.find_last_not_of(" \t\r\n");
     return s.substr(b, e - b + 1);
 }
+
+// Reads a whole line of text (so names with spaces work) and trims it.
+static string readLine(const string& prompt) {
+    cout << "  " << prompt;
+    string s;
+    if (!getline(cin, s)) endOfInput();
+    return trim(s);
+}
