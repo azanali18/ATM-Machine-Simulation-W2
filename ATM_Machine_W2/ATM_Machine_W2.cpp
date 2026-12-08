@@ -702,3 +702,9 @@ public:
         dst->transferIn(amt, fromNo);
         return true;
     }
+    // First menu option 2: polymorphic listing - printSummary() behaves
+    // correctly for every account type, and never shows a PIN.
+    void printAllAccounts() const {
+        cout << "\n  --- Accounts registered with this ATM (polymorphic listing) ---\n";
+        for (const auto& a : accounts_) a->printSummary();
+    }
