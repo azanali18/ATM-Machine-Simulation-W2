@@ -47,3 +47,9 @@ struct InputClosed {};
 [[noreturn]] static void endOfInput() {
     throw InputClosed{};
 }
+
+// Throws away whatever is left on the current input line, so a bad entry like
+// "12abc" cannot leak into the next prompt.
+static void clearInputBuffer() {
+    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+}
