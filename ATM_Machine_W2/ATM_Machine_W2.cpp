@@ -1,2 +1,2 @@
-//ATM machine simulation, one problem, two paradigms
+//ATM machine simulation, one problem, two paradigms.
 
