@@ -90,5 +90,5 @@ static string trim(const string& s) {
     size_t b = s.find_first_not_of(" \t\r\n");
     if (b == string::npos) return "";                 // string was all spaces
     size_t e = s.find_last_not_of(" \t\r\n");
-    return s.substr(b, e - b + 1;
+    return s.substr(b, e - b + 1);
 }
