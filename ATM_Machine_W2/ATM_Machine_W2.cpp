@@ -514,3 +514,17 @@ public:
     double getMinBalance()      const override { return rules::CURRENT_MIN_BALANCE; }
     double getWithdrawalLimit() const override { return rules::CURRENT_WITHDRAW_LIMIT; }
 };
+//  ATM: manages accounts and the customer session 
+// Owns every account through unique_ptr<Account> (a vector of BASE-class
+// pointers holding DERIVED objects = polymorphism). The ATM talks to accounts
+// only through the Account interface, so it never needs to know whether an
+// account is Savings or Current.
+//
+// Menu flow:   run()  -->  login()  -->  session()
+//   run()     : the first menu (Insert Card / Show All / Add Account / Exit)
+//   login()   : asks for account number + PIN, handles the 3-strike lock
+//   session() : the customer menu (8 options); returns a SessionResult
+class ATM {
+private:
+    vector<unique_ptr<Account>> accounts_;
+    Account* current_ = nullptr;   // logged-in account (not owned); nullptr = nobody
