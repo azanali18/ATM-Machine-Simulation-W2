@@ -307,3 +307,19 @@ static optional<NewAccountForm> promptNewAccountForm(
     f.balance = stod(balText);
     return f;
 }
+// Sample accounts that BOTH implementations start with, so the two ATMs can be
+// compared fairly. (savings = true -> Savings, false -> Current)
+struct SeedAccount {
+    const char* number;
+    const char* name;
+    const char* pin;
+    bool        savings;
+    double      balance;
+};
+
+static const SeedAccount SEED_ACCOUNTS[] = {
+    { "1001234567", "Ali Hassan",      "1234", true,   75000.00 },
+    { "1009876543", "Sara Malik",      "5678", false, 120000.00 },
+    { "1005551234", "Usman Tariq",     "4321", true,   45500.50 },
+    { "1007894561", "Ayesha Siddiqui", "9999", false, 250000.00 }
+};
