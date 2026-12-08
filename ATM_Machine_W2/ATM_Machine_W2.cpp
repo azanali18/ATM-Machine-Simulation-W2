@@ -186,6 +186,7 @@ namespace rules {
         if (!(e = validateName(name)).empty())                 return e;
         if (!(e = validateAccountNumberFormat(number)).empty()) return e;
         if (numberTaken) return "That account number is already registered.";
-        if (!(e = validatePin(pin)).empty())
+        if (!(e = validatePin(pin)).empty())                   return e;
+
             return validateInitialBalance(savings, balance);
     }
