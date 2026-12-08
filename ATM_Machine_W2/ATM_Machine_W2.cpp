@@ -486,3 +486,18 @@ public:
         cout << "  Current Balance: " << money(balance_) << "\n";
     }
 };
+
+// SavingsAccount: INHERITS from Account 
+// Inherits all data and behaviour; only supplies the savings-specific rules:
+// a PKR 500 minimum balance and a PKR 50,000 per-withdrawal limit.
+// 'override' makes the compiler check we really are overriding a base method.
+class SavingsAccount : public Account {
+public:
+    SavingsAccount(string num, string name, string pin, double bal)
+        : Account(std::move(num), std::move(name), std::move(pin), bal) {
+    }
+
+    string getType()            const override { return "SAVINGS"; }
+    double getMinBalance()      const override { return rules::SAVINGS_MIN_BALANCE; }
+    double getWithdrawalLimit() const override { return rules::SAVINGS_WITHDRAW_LIMIT; }
+};
