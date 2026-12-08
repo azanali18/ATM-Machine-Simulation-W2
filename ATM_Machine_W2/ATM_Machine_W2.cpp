@@ -252,3 +252,11 @@ static bool promptUntilValid(const string& prompt, string& out,
         cout << "  [!] " << err << "\n";             // rejected -> ask again
     }
 }
+// The data collected by the "Add New Account" form.
+struct NewAccountForm {
+    string name;
+    string number;
+    string pin;
+    bool   savings;
+    double balance;
+};
