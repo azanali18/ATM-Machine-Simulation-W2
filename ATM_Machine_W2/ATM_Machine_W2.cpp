@@ -343,3 +343,26 @@ public:
         : type_(std::move(type)), amount_(amount),
         balanceAfter_(bal), timestamp_(nowTimestamp()) {
     }
+    // Read-only accessors (there are no setters).
+    const string& getType()         const { return type_; }
+    double        getAmount()       const { return amount_; }
+    double        getBalanceAfter() const { return balanceAfter_; }
+    const string& getTimestamp()    const { return timestamp_; }
+};
+
+//  Account: abstract base class
+// ENCAPSULATION: the balance, PIN, lock state and history are 'protected', so
+//   outside code cannot change them directly - it must call deposit(),
+//   withdraw(), changePIN() etc., which enforce the banking rules.
+// ABSTRACTION: Account has pure virtual functions (= 0), so it is an abstract
+//   class: you cannot create a plain Account, only a SavingsAccount or
+//   CurrentAccount.
+class Account {
+protected:
+    string              accountNumber_;
+    string              holderName_;
+    string              pin_;              // never printed anywhere
+    double              balance_;
+    bool                locked_;
+    int                 failedAttempts_;
+    vector<Transaction> history_;
