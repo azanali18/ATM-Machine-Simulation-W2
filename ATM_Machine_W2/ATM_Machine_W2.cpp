@@ -70,3 +70,17 @@ static int readInt(const string& prompt, int lo, int hi) {
         cout << "  [!] Invalid. Enter a number between " << lo << " and " << hi << ".\n";
     }
 }
+
+// Reads a non-negative, finite money amount. Keeps asking until valid.
+// (An amount of exactly 0 is accepted here; the banking rules reject it later.)
+static double readAmount(const string& prompt) {
+    double v = 0;
+    while (true) {
+        cout << "  " << prompt;
+        if (cin >> v && v >= 0 && isfinite(v)) { clearInputBuffer(); return v; }
+        if (cin.eof()) endOfInput();
+        cin.clear();
+        clearInputBuffer();
+        cout << "  [!] Invalid amount. Try again.\n";
+    }
+}
