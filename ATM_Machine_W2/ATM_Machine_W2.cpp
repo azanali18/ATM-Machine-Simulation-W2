@@ -785,3 +785,27 @@ namespace functional {
         double withdrawLimit;     // rule stored as data
         vector<Transaction> history;
     };
+    // The whole bank is just a list of account snapshots. Operations take a Bank
+    // and return a NEW Bank. (A production FP system would use persistent data
+    // structures to avoid copying; copying is fine at this scale and keeps the
+    // idea clear.)
+    using Bank = vector<Account>;
+
+    // Constructor-equivalent pure function: builds a brand-new account value.
+    Account makeAccount(string num, string name, string pin, double bal,
+        string type, double minBal, double maxWith)
+    {
+        return Account{ std::move(num), std::move(name), std::move(pin),
+                        bal, 0, false, std::move(type),
+                        minBal, maxWith,{} };
+    }
+
+    // Chooses the Savings or Current rules (from the shared "rules" namespace).
+    // This is the functional counterpart of picking SavingsAccount/CurrentAccount.
+    Account makeAccountOfType(string num, string name, string pin, double bal, bool savings) {
+        if (savings)
+            return makeAccount(std::move(num), std::move(name), std::move(pin), bal,
+                "SAVINGS", rules::SAVINGS_MIN_BALANCE, rules::SAVINGS_WITHDRAW_LIMIT);
+        return makeAccount(std::move(num), std::move(name), std::move(pin), bal,
+            "CURRENT", rules::CURRENT_MIN_BALANCE, rules::CURRENT_WITHDRAW_LIMIT);
+    }
