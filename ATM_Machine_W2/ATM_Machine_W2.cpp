@@ -215,3 +215,23 @@ enum class AtmResult {
     ReturnToMainMenu,   // first-menu option 4 - show the program's main menu
     ExitProgram         // the customer chose Exit - end the whole program
 };
+
+// Prints one account as a small "card". Used by "Show All Accounts" and after
+// "Add New Account" in BOTH ATMs, so both print exactly the same layout.
+// It deliberately has NO parameter for the PIN: it is impossible for this
+// function to reveal a customer's PIN.
+static void printAccountSummary(const string& type, const string& number,
+    const string& holder, double balance,
+    double minBalance, double withdrawLimit,
+    bool locked)
+{
+    printLine();
+    cout << "  Type    : " << type << "\n";
+    cout << "  Account : " << number << "\n";
+    cout << "  Holder  : " << holder << "\n";
+    cout << "  Balance : " << money(balance) << "\n";
+    cout << "  Min Bal : " << money(minBalance) << "\n";
+    cout << "  Limit   : " << money(withdrawLimit) << "\n";
+    cout << "  Status  : " << (locked ? "LOCKED" : "ACTIVE") << "\n";
+    printLine();
+}
