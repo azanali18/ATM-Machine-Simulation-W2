@@ -260,3 +260,15 @@ struct NewAccountForm {
     bool   savings;
     double balance;
 };
+// Shows the registration form. "numberExists" is supplied by the caller so the
+// same form works for the OOP account list and the functional bank.
+// Returns nullopt if the user cancels.
+static optional<NewAccountForm> promptNewAccountForm(
+    const function<bool(const string&)>& numberExists)
+{
+    NewAccountForm f{};
+    cout << "\n  --- ADD NEW ACCOUNT (leave a text field blank to cancel) ---\n";
+
+    // 1. Holder name.
+    if (!promptUntilValid("Account holder name: ", f.name, rules::validateName))
+        return nullopt;
