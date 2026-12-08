@@ -501,3 +501,16 @@ public:
     double getMinBalance()      const override { return rules::SAVINGS_MIN_BALANCE; }
     double getWithdrawalLimit() const override { return rules::SAVINGS_WITHDRAW_LIMIT; }
 };
+//  CurrentAccount: INHERITS from Account 
+// Business-style account: no minimum balance and a higher withdrawal limit
+// (PKR 200,000). Same interface as SavingsAccount, different behaviour.
+class CurrentAccount : public Account {
+public:
+    CurrentAccount(string num, string name, string pin, double bal)
+        : Account(std::move(num), std::move(name), std::move(pin), bal) {
+    }
+
+    string getType()            const override { return "CURRENT"; }
+    double getMinBalance()      const override { return rules::CURRENT_MIN_BALANCE; }
+    double getWithdrawalLimit() const override { return rules::CURRENT_WITHDRAW_LIMIT; }
+};
