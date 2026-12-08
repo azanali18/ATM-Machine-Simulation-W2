@@ -61,3 +61,12 @@ static int readInt(const string& prompt, int lo, int hi) {
     int v = 0;
     while (true) {
         cout << "  " << prompt;
+        (cin >> v && v >= lo && v <= hi) {
+            clearInputBuffer(); return v;
+        }
+        if (cin.eof()) endOfInput();     // stream closed -> stop asking
+        cin.clear();                     // reset the fail state
+        clearInputBuffer();              // discard the bad text
+        cout << "  [!] Invalid. Enter a number between " << lo << " and " << hi << ".\n";
+    }
+}
