@@ -53,3 +53,11 @@ struct InputClosed {};
 static void clearInputBuffer() {
     cin.ignore(numeric_limits<streamsize>::max(), '\n');
 }
+
+// Reads an integer in [lo, hi]. Keeps asking until the input is valid.
+// Handles non-numeric input (cin enters a "fail" state that must be cleared).
+// All menus use this, so typing letters in a menu can never crash the program.
+static int readInt(const string& prompt, int lo, int hi) {
+    int v = 0;
+    while (true) {
+        cout << "  " << prompt;
