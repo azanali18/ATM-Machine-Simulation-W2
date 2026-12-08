@@ -45,5 +45,5 @@ static string nowTimestamp() {
 struct InputClosed {};
 // Called by the read functions when the input stream has ended.
 [[noreturn]] static void endOfInput() {
-    throw InputClosed{}
+    throw InputClosed{};
 }
