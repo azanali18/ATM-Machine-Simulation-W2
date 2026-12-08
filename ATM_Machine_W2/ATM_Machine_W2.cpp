@@ -627,3 +627,18 @@ private:
             }
         }
     }
+    // Interactive "Add New Account" flow: collect details with the shared form,
+    // then register the account. The new account is stored in accounts_, so it
+    // can be used for login straight away.
+    void addAccountInteractive() {
+        auto form = promptNewAccountForm(
+            [this](const string& n) { return findAccount(n) != nullptr; });
+        if (!form) { cout << "  Registration cancelled.\n"; return; }
+
+        string err = registerAccount(form->name, form->number, form->pin,
+            form->savings, form->balance);
+        if (!err.empty()) { cout << "  [!] " << err << "\n"; return; }
+
+        cout << "\n  Account created successfully!\n";
+        findAccount(form->number)->printSummary();
+    }
