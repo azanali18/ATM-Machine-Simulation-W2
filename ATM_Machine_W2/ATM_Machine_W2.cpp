@@ -366,3 +366,13 @@ protected:
     bool                locked_;
     int                 failedAttempts_;
     vector<Transaction> history_;
+    // The rule shared by withdraw() and transferOut(): the amount must be
+    // positive, within this account type's per-transaction limit, and must not
+    // push the balance below this account type's minimum balance.
+    // Written once here so the two operations can never drift apart.
+    // (It calls the virtual functions, so Savings and Current each get their
+    // own limit/minimum automatically - polymorphism.)
+    bool canDebit(double amt) const {
+        if (amt <= 0 || amt > getWithdrawalLimit()) return false;   // limit rule
+        return balance_ - amt >= getMinBalance();                   // minimum-balance rule
+    }
