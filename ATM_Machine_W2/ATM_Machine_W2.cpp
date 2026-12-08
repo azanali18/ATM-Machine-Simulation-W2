@@ -453,3 +453,12 @@ public:
         balance_ += amt;
         history_.emplace_back("TRF-IN<-" + fromAcc, amt, balance_);
     }
+    // Adds up every DEPOSIT in the history. Written with an ordinary loop and a
+    // changing variable ("total") - the imperative style. The functional
+    // version of this (functional::totalDeposits) uses std::accumulate instead.
+    double totalDeposits() const {
+        double total = 0.0;
+        for (const auto& t : history_)
+            if (t.getType() == "DEPOSIT") total += t.getAmount();
+        return total;
+    }
