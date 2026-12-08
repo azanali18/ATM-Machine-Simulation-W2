@@ -166,3 +166,12 @@ namespace rules {
     inline double minBalanceFor(bool savings) {
         return savings ? SAVINGS_MIN_BALANCE : CURRENT_MIN_BALANCE;
     }
+    // The opening balance must satisfy the minimum balance of the chosen type.
+    inline string validateInitialBalance(bool savings, double balance) {
+        if (!isfinite(balance) || balance < 0) return "Balance must be a valid, non-negative number.";
+        if (balance < minBalanceFor(savings))
+            return string(savings ? "Savings" : "Current") +
+            " accounts need an opening balance of at least " +
+            money(minBalanceFor(savings)) + ".";
+        return "";
+    }
