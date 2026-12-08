@@ -565,3 +565,24 @@ private:
             cout << "  [!] Cannot transfer to same account.\n";
             return;
         }
+        if (!findAccount(to)) { cout << "  [!] Account not found.\n"; return; }
+        double a = readAmount("Amount: ");
+        if (transfer(current_->getAccountNumber(), to, a))
+            cout << "  Transfer successful!\n  Your new balance: "
+            << money(current_->getBalance()) << "\n";
+        else cout << "  [!] Transfer rejected (amount limit or minimum-balance rule).\n";
+    }
+
+    // Customer option 5: print the mini statement.
+    void showStatement() const {
+        current_->printStatement();
+    }
+
+    // Customer option 6: change PIN (needs the old PIN and a new 4-digit PIN).
+    void changePin() {
+        string o = readLine("Old PIN: ");
+        string n = readLine("New 4-digit PIN: ");
+        cout << (current_->changePIN(o, n)
+            ? "  PIN changed successfully.\n"
+            : "  [!] Failed (wrong old PIN, or new PIN is not 4 digits).\n");
+    }
