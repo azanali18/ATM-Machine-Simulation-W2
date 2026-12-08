@@ -187,3 +187,5 @@ namespace rules {
         if (!(e = validateAccountNumberFormat(number)).empty()) return e;
         if (numberTaken) return "That account number is already registered.";
         if (!(e = validatePin(pin)).empty())
+            return validateInitialBalance(savings, balance);
+    }
