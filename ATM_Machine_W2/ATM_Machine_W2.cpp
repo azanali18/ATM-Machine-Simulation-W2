@@ -397,3 +397,10 @@ public:
     virtual string getType()            const = 0;
     virtual double getMinBalance()      const = 0;
     virtual double getWithdrawalLimit() const = 0;
+    //  Read-only accessors (no setters: state changes only via methods)
+    const string& getHolderName()    const { return holderName_; }
+    double        getBalance()       const { return balance_; }
+    bool          isLocked()         const { return locked_; }
+    int           remainingAttempts() const {
+        return max(0, MAX_PIN_ATTEMPTS - failedAttempts_);
+    }
