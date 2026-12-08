@@ -209,3 +209,9 @@ enum class SessionResult {
     LoggedOut,      // option 7 - go back to the first menu of the same ATM
     ExitProgram     // option 8 - the customer wants the whole program to close
 };
+
+// What an ATM's FIRST MENU reports back to main().
+enum class AtmResult {
+    ReturnToMainMenu,   // first-menu option 4 - show the program's main menu
+    ExitProgram         // the customer chose Exit - end the whole program
+};
