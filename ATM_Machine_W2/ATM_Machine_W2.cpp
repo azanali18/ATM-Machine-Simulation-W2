@@ -188,5 +188,19 @@ namespace rules {
         if (numberTaken) return "That account number is already registered.";
         if (!(e = validatePin(pin)).empty())                   return e;
 
-            return validateInitialBalance(savings, balance);
+        return validateInitialBalance(savings, balance);
     }
+} // namespace rules
+
+//  SECTION 3 - SHARED USER-INTERFACE HELPERS
+//  Anything that must look and behave IDENTICALLY in both ATMs lives here:
+//     the Logout/Exit result codes,
+//     the account-summary screen used by "Show All Accounts",
+//    the "Add New Account" form (same prompts, same validation).
+//  Only what happens AFTER the form differs:
+//    OOP -> create an object and add it to the ATM's vector
+//    FP  -> build a NEW bank (vector) that contains the extra account
+
+//  Result codes used to implement Logout and Exit
+// (See "HOW LOGOUT AND EXIT WORK" in the header comment.)
+
