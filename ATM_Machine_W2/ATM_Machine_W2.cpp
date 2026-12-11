@@ -819,3 +819,58 @@ namespace functional {
         a.history.push_back({ std::move(label), amt, a.balance, ts });
         return a;                                                 // the NEW state
     }
+    // Adds money. The caller must already have checked that amt > 0.
+    Account credit(Account a, double amt, string label, const string& ts) {
+        a.balance += amt;
+        a.history.push_back({ std::move(label), amt, a.balance, ts });
+        return a;
+    }
+
+    //  Pure function: deposit
+    // Returns a NEW account with the extra money, or nullopt for an invalid amount.
+    // The input account is never modified.
+    optional<Account> deposit(Account a, double amt, const string& ts) {
+        if (amt <= 0) return nullopt;
+        return credit(std::move(a), amt, "DEPOSIT", ts);
+    }
+
+    //  Pure function: withdraw 
+    // Validates (limit + minimum balance) and returns the new state, or nullopt.
+    optional<Account> withdraw(Account a, double amt, const string& ts) {
+        return debit(std::move(a), amt, "WITHDRAW", ts);
+    }
+
+    //  Pure function: authenticate
+    // Returns BOTH the updated account (failure counter / lock state changed) and
+    // whether the PIN was accepted. Nothing is mutated: a new snapshot is returned.
+    struct AuthResult {
+        Account account;
+        bool    success;
+    };
+
+    AuthResult authenticate(Account a, const string& pin) {
+        if (a.locked) return { a, false };                         // locked: always refuse
+        if (pin == a.pin) { a.failedAttempts = 0; return { a, true }; }
+        ++a.failedAttempts;                                        // wrong PIN: count it
+        if (a.failedAttempts >= rules::MAX_PIN_ATTEMPTS) a.locked = true;
+        return { a, false };
+    }
+
+    //  Pure function: change PIN 
+    // Needs the old PIN and a valid new PIN; otherwise returns nullopt.
+    optional<Account> changePin(Account a, const string& oldPin,
+        const string& newPin, const string& ts)
+    {
+        if (oldPin != a.pin || !rules::isValidPin(newPin)) return nullopt;
+        a.pin = newPin;
+        a.history.push_back({ "PIN-CHG", 0.0, a.balance, ts });
+        return a;
+    }
+
+    //  Higher-order function: apply any operation to an account 
+    // "op" is a function passed in as an argument. Works for any operation that
+    // takes an account, whether it returns Account or optional<Account>.
+    template <typename A, typename Op>
+    auto applyOperation(A a, Op op) -> decltype(op(std::move(a))) {
+        return op(std::move(a));
+    }
