@@ -398,6 +398,7 @@ public:
     virtual double getMinBalance()      const = 0;
     virtual double getWithdrawalLimit() const = 0;
     //  Read-only accessors (no setters: state changes only via methods)
+    const string& getAccountNumber() const { return accountNumber_; }
     const string& getHolderName()    const { return holderName_; }
     double        getBalance()       const { return balance_; }
     bool          isLocked()         const { return locked_; }
