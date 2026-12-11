@@ -1001,3 +1001,104 @@ namespace functional {
         return bank;
     }
 
+    //  Menu flow:  runInteractive() --> uiLogin() --> runCustomerSession()
+    //    runInteractive()     : the first menu (Insert Card / Show All / Add / Exit)
+    //    uiLogin()            : asks for account number + PIN, handles the lock
+    //    runCustomerSession() : the customer menu (8 options); returns a
+    //                           SessionOutcome (the new state + Logout/Exit)
+
+
+    // The state of the ATM: the whole bank, plus who is logged in ("" = nobody).
+    struct AtmState {
+        Bank   bank;
+        string user;
+    };
+
+    // What the customer menu hands back: the NEXT state (so changes such as new
+    // balances are not lost) together with how the session ended (Logout or
+    // Exit). It is a plain value - the functional way to "return two things".
+    struct SessionOutcome {
+        AtmState      state;
+        SessionResult result;
+    };
+
+    // Returns the logged-in account, or nullopt (after telling the user to log in).
+    // Every banking handler calls this first, so no operation can run unless
+    // somebody has successfully logged in.
+    static optional<Account> requireLogin(const AtmState& s) {
+        if (s.user.empty()) {
+            cout << "  [!] Please login first (option 1).\n";
+            return nullopt;
+        }
+        return findAccount(s.bank, s.user);
+    }
+
+    // ---- First-menu handlers ----------------------------------------------------
+
+    // First menu, option 1: Login. PIN checking is done by the pure authenticate()
+    // function; this handler just feeds it input and stores the NEW account
+    // snapshot it returns (so wrong attempts and the lock are remembered).
+    // On success the returned state has "user" set; on failure "user" stays empty.
+    static AtmState uiLogin(AtmState s) {
+        // Safety guard: the first menu is only shown while nobody is logged in.
+        if (!s.user.empty()) {
+            cout << "  [!] Already logged in. Logout first (option 7).\n";
+            return s;
+        }
+        string number = readLine("Account number: ");
+        auto found = findAccount(s.bank, number);
+        if (!found) { cout << "  [!] Account not found.\n"; return s; }
+        if (found->locked) { cout << "  [!] Account is LOCKED.\n"; return s; }
+
+        // Keep asking for the PIN until it is right or the account locks.
+        Account acc = *found;
+        while (!acc.locked) {
+            string pin = readLine("PIN: ");
+            AuthResult r = authenticate(acc, pin);           // pure call
+            acc = r.account;
+            s.bank = withAccount(s.bank, acc);               // keep attempt count / lock
+            if (r.success) {
+                s.user = acc.number;                         // NEW state: logged in
+                cout << "  Login successful.\n";
+                return s;
+            }
+            if (!acc.locked)
+                cout << "  [!] Wrong PIN. "
+                << (rules::MAX_PIN_ATTEMPTS - acc.failedAttempts)
+                << " attempt(s) remaining.\n";
+        }
+        cout << "  [!] Account LOCKED after too many failures.\n";
+        return s;
+    }
+
+    // First menu, option 2: Show All Accounts. Read-only. Uses the same shared
+    // printAccountSummary() as the OOP ATM, which has no PIN parameter, so a PIN
+    // can never be displayed.
+    static void uiShowAccounts(const AtmState& s) {
+        cout << "\n  --- Accounts registered with this ATM (functional listing) ---\n";
+        for (const auto& a : s.bank)
+            printAccountSummary(a.type, a.number, a.holder, a.balance,
+                a.minBalance, a.withdrawLimit, a.locked);
+    }
+
+    // First menu, option 3: Add New Account. Same form as OOP; then a pure
+    // function returns a NEW bank, which immediately contains the new account
+    // (so it can be used for login right away).
+    static AtmState uiAddAccount(AtmState s) {
+        auto form = promptNewAccountForm(
+            [&](const string& n) { return findAccount(s.bank, n).has_value(); });
+        if (!form) { cout << "  Registration cancelled.\n"; return s; }
+
+        string err = validateNewAccount(s.bank, form->name, form->number, form->pin,
+            form->savings, form->balance);
+        if (!err.empty()) { cout << "  [!] " << err << "\n"; return s; }
+
+        s.bank = registerAccount(s.bank, form->name, form->number, form->pin,
+            form->savings, form->balance);
+        cout << "\n  Account created successfully!\n";
+        // Show the new account with the same card layout the OOP ATM uses.
+        const Account created = *findAccount(s.bank, form->number);
+        printAccountSummary(created.type, created.number, created.holder, created.balance,
+            created.minBalance, created.withdrawLimit, created.locked);
+        return s;
+    }
