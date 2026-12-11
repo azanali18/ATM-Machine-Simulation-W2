@@ -1510,3 +1510,26 @@ int main() {
                 if (functional::runInteractive() == AtmResult::ExitProgram) {
                     printGoodbye();
                     return 0;                  // customer chose Exit: close everything
+                }
+                break;                         // otherwise: back to the main menu
+            case 2:
+                if (functional::runInteractive() == AtmResult::ExitProgram) {
+                    printGoodbye();
+                    return 0;                  // customer chose Exit: close everything
+                }
+                break;
+            case 3:
+                runComparison();
+                break;
+            default:                           // 4
+                printGoodbye();
+                return 0;
+            }
+        }
+    }
+    catch (const InputClosed&) {
+        // Input ended (Ctrl+D / Ctrl+Z or piped input ran out): stop cleanly.
+        cout << "\n  [!] Input stream closed. Exiting program.\n";
+        return 0;
+    }
+}
