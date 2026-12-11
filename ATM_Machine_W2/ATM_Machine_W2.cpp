@@ -61,7 +61,7 @@ static int readInt(const string& prompt, int lo, int hi) {
     int v = 0;
     while (true) {
         cout << "  " << prompt;
-      if  (cin >> v && v >= lo && v <= hi) {
+        if (cin >> v && v >= lo && v <= hi) {
             clearInputBuffer(); return v;
         }
         if (cin.eof()) endOfInput();     // stream closed -> stop asking
@@ -1274,208 +1274,193 @@ namespace functional {
             }
         }
     }
-    // namespace functional
+} // namespace functional
 
 
 // "accepted (detail)" / "rejected (detail)" - a uniform result string.
-    static string outcome(bool ok, const string& detail) {
-        return string(ok ? "accepted" : "rejected") + "  (" + detail + ")";
+static string outcome(bool ok, const string& detail) {
+    return string(ok ? "accepted" : "rejected") + "  (" + detail + ")";
+}
+
+static void runComparison() {
+    cout << "\n  " << string(60, '=') << "\n";
+    cout << "  SAME PROBLEM, TWO PARADIGMS - IDENTICAL INPUTS\n";
+    cout << "  " << string(60, '=') << "\n";
+    cout << "  A = Savings account (opening PKR 10000.00)\n";
+    cout << "  B = Current account (opening PKR 25000.00)\n";
+
+    const string A = "2000000001";
+    const string B = "2000000002";
+    const string ts = nowTimestamp();     // one timestamp supplied to the pure functions
+
+    // ---- OOP side: objects held by an ATM, changed in place ----
+    ATM atm;
+    atm.addAccount(make_unique<SavingsAccount>(A, "Demo Saver", "1111", 10000.0));
+    atm.addAccount(make_unique<CurrentAccount>(B, "Demo Current", "2222", 25000.0));
+    Account& oopA = *atm.findAccount(A);       // references to the live objects
+    Account& oopB = *atm.findAccount(B);
+
+    // ---- FP side: a bank value, replaced by a new bank after every change ----
+    functional::Bank bank;
+    bank.push_back(functional::makeAccountOfType(A, "Demo Saver", "1111", 10000.0, true));
+    bank.push_back(functional::makeAccountOfType(B, "Demo Current", "2222", 25000.0, false));
+    const functional::Bank initialBank = bank;     // snapshot of the starting state
+
+    // Small helper lambdas so each test step below stays short.
+    auto fpA = [&]() { return *functional::findAccount(bank, A); };   // current FP account A
+    auto fpB = [&]() { return *functional::findAccount(bank, B); };   // current FP account B
+    // Stores a successful result in the bank; returns whether it succeeded.
+    auto commit = [&](const optional<functional::Account>& r) {
+        if (r) bank = functional::withAccount(bank, *r);
+        return r.has_value();
+        };
+    // Text showing both balances on each side, for the printed report.
+    auto oopBals = [&]() { return "A = " + money(oopA.getBalance()) + ", B = " + money(oopB.getBalance()); };
+    auto fpBals = [&]() { return "A = " + money(fpA().balance) + ", B = " + money(fpB().balance); };
+
+    // One row of the report: a title plus the OOP result and the FP result.
+    struct Step { string title, oop, fp; };
+    vector<Step> steps;
+    auto record = [&](const string& title, bool o, bool f) {
+        steps.push_back({ title, outcome(o, oopBals()), outcome(f, fpBals()) });
+        };
+
+    // 1. Deposit
+    {
+        bool o = oopA.deposit(5000);
+        bool f = commit(functional::deposit(fpA(), 5000, ts));
+        record("Deposit 5000 into A", o, f);
     }
+    // 2. Valid withdrawal
+    {
+        bool o = oopA.withdraw(3000);
+        bool f = commit(functional::withdraw(fpA(), 3000, ts));
+        record("Withdraw 3000 from A", o, f);
+    }
+    // 3. Far too large
+    {
+        bool o = oopA.withdraw(999999);
+        bool f = commit(functional::withdraw(fpA(), 999999, ts));
+        record("Withdraw 999999 from A (over limit)", o, f);
+    }
+    // 4. Would break Savings minimum balance (12000 - 11600 = 400 < 500)
+    {
+        bool o = oopA.withdraw(11600);
+        bool f = commit(functional::withdraw(fpA(), 11600, ts));
+        record("Withdraw 11600 from A (min-balance rule)", o, f);
+    }
+    // 5. Valid transfer
+    {
+        bool o = atm.transfer(A, B, 2000);
+        auto t = functional::transferBetween(bank, A, B, 2000, ts);
+        if (t) bank = *t;
+        record("Transfer 2000 from A to B", o, t.has_value());
+    }
+    // 6. Transfer over the Savings limit
+    {
+        bool o = atm.transfer(A, B, 50000);
+        auto t = functional::transferBetween(bank, A, B, 50000, ts);
+        if (t) bank = *t;
+        record("Transfer 50000 from A to B (rejected)", o, t.has_value());
+    }
+    // 7-9. PIN changes
+    {
+        bool o = oopA.changePIN("1111", "4321");
+        bool f = commit(functional::changePin(fpA(), "1111", "4321", ts));
+        record("Change A's PIN 1111 -> 4321", o, f);
+    }
+    {
+        bool o = oopA.changePIN("0000", "5555");
+        bool f = commit(functional::changePin(fpA(), "0000", "5555", ts));
+        record("Change PIN with WRONG old PIN", o, f);
+    }
+    {
+        bool o = oopA.changePIN("4321", "12ab");
+        bool f = commit(functional::changePin(fpA(), "4321", "12ab", ts));
+        record("Change PIN to non-numeric '12ab'", o, f);
+    }
+    // 10-11. Lockout after 3 wrong PINs, then the correct PIN is refused
+    {
+        for (int i = 0; i < 3; ++i) oopB.verifyPIN("0000");
+        for (int i = 0; i < 3; ++i)
+            bank = functional::withAccount(bank, functional::authenticate(fpB(), "0000").account);
+        steps.push_back({ "3 wrong PINs on B",
+                          string("locked = ") + (oopB.isLocked() ? "yes" : "no"),
+                          string("locked = ") + (fpB().locked ? "yes" : "no") });
+    }
+    {
+        bool o = oopB.verifyPIN("2222");
+        auto r = functional::authenticate(fpB(), "2222");
+        bank = functional::withAccount(bank, r.account);
+        steps.push_back({ "Correct PIN on locked B",
+                          outcome(o, oopB.isLocked() ? "still locked" : "unlocked"),
+                          outcome(r.success, r.account.locked ? "still locked" : "unlocked") });
+    }
+    // 12-14. Account registration (same validation rules on both sides)
+    {
+        string oe = atm.registerAccount("New User", A, "1234", true, 5000);
+        string fe = functional::validateNewAccount(bank, "New User", A, "1234", true, 5000);
+        if (fe.empty()) bank = functional::registerAccount(bank, "New User", A, "1234", true, 5000);
+        steps.push_back({ "Register DUPLICATE account number",
+                          outcome(oe.empty(), oe.empty() ? "registered" : oe),
+                          outcome(fe.empty(), fe.empty() ? "registered" : fe) });
+    }
+    {
+        string oe = atm.registerAccount("New User", "2000000003", "1234", true, 100);
+        string fe = functional::validateNewAccount(bank, "New User", "2000000003", "1234", true, 100);
+        if (fe.empty()) bank = functional::registerAccount(bank, "New User", "2000000003", "1234", true, 100);
+        steps.push_back({ "Register Savings with balance 100",
+                          outcome(oe.empty(), oe.empty() ? "registered" : oe),
+                          outcome(fe.empty(), fe.empty() ? "registered" : fe) });
+    }
+    {
+        string oe = atm.registerAccount("New User", "2000000003", "1234", false, 0);
+        string fe = functional::validateNewAccount(bank, "New User", "2000000003", "1234", false, 0);
+        if (fe.empty()) bank = functional::registerAccount(bank, "New User", "2000000003", "1234", false, 0);
+        steps.push_back({ "Register Current with balance 0",
+                          outcome(oe.empty(), "accounts = " + to_string(atm.accountCount())),
+                          outcome(fe.empty(), "accounts = " + to_string(bank.size())) });
+    }
+    //  Print the side-by-side results 
+    int same = 0, n = 0;
+    for (const auto& st : steps) {
+        ++n;
+        bool eq = (st.oop == st.fp);
+        if (eq) ++same;
+        cout << "\n  [" << n << "] " << st.title << "\n";
+        cout << "      OOP : " << st.oop << "\n";
+        cout << "      FP  : " << st.fp << "\n";
+        cout << "      " << (eq ? "=> SAME result" : "=> DIFFERENT result  <-- investigate") << "\n";
+    }
+    cout << "\n  Equivalent results in " << same << " of " << n << " steps.\n";
 
-    static void runComparison() {
-        cout << "\n  " << string(60, '=') << "\n";
-        cout << "  SAME PROBLEM, TWO PARADIGMS - IDENTICAL INPUTS\n";
-        cout << "  " << string(60, '=') << "\n";
-        cout << "  A = Savings account (opening PKR 10000.00)\n";
-        cout << "  B = Current account (opening PKR 25000.00)\n";
+    //  What really differs: how state is handled 
+    cout << "\n  " << string(60, '-') << "\n";
+    cout << "  HOW STATE IS HANDLED\n";
+    cout << "  " << string(60, '-') << "\n";
+    double initialA = functional::findAccount(initialBank, A)->balance;
+    cout << "  OOP: account A is ONE object, mutated in place.\n"
+        "       Balance now " << money(oopA.getBalance())
+        << " - the original value is gone.\n";
+    cout << "  FP : the starting snapshot is still " << money(initialA)
+        << " (never modified);\n"
+        "       the current state is a different value, " << money(fpA().balance) << ".\n";
 
-        const string A = "2000000001";
-        const string B = "2000000002";
-        const string ts = nowTimestamp();     // one timestamp supplied to the pure functions
+    cout << "\n  FP-only tools on A's history:\n";
+    cout << "    accumulate -> total deposits = " << money(functional::totalDeposits(fpA())) << "\n";
+    cout << "    transform  -> recent transactions:\n";
+    for (const auto& line : functional::recentStatement(fpA(), 5))
+        cout << "      " << line << "\n";
 
-        // ---- OOP side: objects held by an ATM, changed in place ----
-        ATM atm;
-        atm.addAccount(make_unique<SavingsAccount>(A, "Demo Saver", "1111", 10000.0));
-        atm.addAccount(make_unique<CurrentAccount>(B, "Demo Current", "2222", 25000.0));
-        Account& oopA = *atm.findAccount(A);       // references to the live objects
-        Account& oopB = *atm.findAccount(B);
-
-        // ---- FP side: a bank value, replaced by a new bank after every change ----
-        functional::Bank bank;
-        bank.push_back(functional::makeAccountOfType(A, "Demo Saver", "1111", 10000.0, true));
-        bank.push_back(functional::makeAccountOfType(B, "Demo Current", "2222", 25000.0, false));
-        const functional::Bank initialBank = bank;     // snapshot of the starting state
-
-        // Small helper lambdas so each test step below stays short.
-        auto fpA = [&]() { return *functional::findAccount(bank, A); };   // current FP account A
-        auto fpB = [&]() { return *functional::findAccount(bank, B); };   // current FP account B
-        // Stores a successful result in the bank; returns whether it succeeded.
-        auto commit = [&](const optional<functional::Account>& r) {
-            if (r) bank = functional::withAccount(bank, *r);
-            return r.has_value();
-            };
-        // Text showing both balances on each side, for the printed report.
-        auto oopBals = [&]() { return "A = " + money(oopA.getBalance()) + ", B = " + money(oopB.getBalance()); };
-        auto fpBals = [&]() { return "A = " + money(fpA().balance) + ", B = " + money(fpB().balance); };
-
-        // One row of the report: a title plus the OOP result and the FP result.
-        struct Step { string title, oop, fp; };
-        vector<Step> steps;
-        auto record = [&](const string& title, bool o, bool f) {
-            steps.push_back({ title, outcome(o, oopBals()), outcome(f, fpBals()) });
-            };
-
-        // 1. Deposit
-        {
-            bool o = oopA.deposit(5000);
-            bool f = commit(functional::deposit(fpA(), 5000, ts));
-            record("Deposit 5000 into A", o, f);
-        }
-        // 2. Valid withdrawal
-        {
-            bool o = oopA.withdraw(3000);
-            bool f = commit(functional::withdraw(fpA(), 3000, ts));
-            record("Withdraw 3000 from A", o, f);
-        }
-        // 3. Far too large
-        {
-            bool o = oopA.withdraw(999999);
-            bool f = commit(functional::withdraw(fpA(), 999999, ts));
-            record("Withdraw 999999 from A (over limit)", o, f);
-        }
-        // 4. Would break Savings minimum balance (12000 - 11600 = 400 < 500)
-        {
-            bool o = oopA.withdraw(11600);
-            bool f = commit(functional::withdraw(fpA(), 11600, ts));
-            record("Withdraw 11600 from A (min-balance rule)", o, f);
-        }
-        // 5. Valid transfer
-        {
-            bool o = atm.transfer(A, B, 2000);
-            auto t = functional::transferBetween(bank, A, B, 2000, ts);
-            if (t) bank = *t;
-            record("Transfer 2000 from A to B", o, t.has_value());
-        }
-        // 6. Transfer over the Savings limit
-        {
-            bool o = atm.transfer(A, B, 50000);
-            auto t = functional::transferBetween(bank, A, B, 50000, ts);
-            if (t) bank = *t;
-            record("Transfer 50000 from A to B (rejected)", o, t.has_value());
-        }
-        // 7-9. PIN changes
-        {
-            bool o = oopA.changePIN("1111", "4321");
-            bool f = commit(functional::changePin(fpA(), "1111", "4321", ts));
-            record("Change A's PIN 1111 -> 4321", o, f);
-        }
-        {
-            bool o = oopA.changePIN("0000", "5555");
-            bool f = commit(functional::changePin(fpA(), "0000", "5555", ts));
-            record("Change PIN with WRONG old PIN", o, f);
-        }
-        {
-            bool o = oopA.changePIN("4321", "12ab");
-            bool f = commit(functional::changePin(fpA(), "4321", "12ab", ts));
-            record("Change PIN to non-numeric '12ab'", o, f);
-        }
-        // 10-11. Lockout after 3 wrong PINs, then the correct PIN is refused
-        {
-            for (int i = 0; i < 3; ++i) oopB.verifyPIN("0000");
-            for (int i = 0; i < 3; ++i)
-                bank = functional::withAccount(bank, functional::authenticate(fpB(), "0000").account);
-            steps.push_back({ "3 wrong PINs on B",
-                              string("locked = ") + (oopB.isLocked() ? "yes" : "no"),
-                              string("locked = ") + (fpB().locked ? "yes" : "no") });
-        }
-        {
-            bool o = oopB.verifyPIN("2222");
-            auto r = functional::authenticate(fpB(), "2222");
-            bank = functional::withAccount(bank, r.account);
-            steps.push_back({ "Correct PIN on locked B",
-                              outcome(o, oopB.isLocked() ? "still locked" : "unlocked"),
-                              outcome(r.success, r.account.locked ? "still locked" : "unlocked") });
-        }
-        // 12-14. Account registration (same validation rules on both sides)
-        {
-            string oe = atm.registerAccount("New User", A, "1234", true, 5000);
-            string fe = functional::validateNewAccount(bank, "New User", A, "1234", true, 5000);
-            if (fe.empty()) bank = functional::registerAccount(bank, "New User", A, "1234", true, 5000);
-            steps.push_back({ "Register DUPLICATE account number",
-                              outcome(oe.empty(), oe.empty() ? "registered" : oe),
-                              outcome(fe.empty(), fe.empty() ? "registered" : fe) });
-        }
-        {
-            string oe = atm.registerAccount("New User", "2000000003", "1234", true, 100);
-            string fe = functional::validateNewAccount(bank, "New User", "2000000003", "1234", true, 100);
-            if (fe.empty()) bank = functional::registerAccount(bank, "New User", "2000000003", "1234", true, 100);
-            steps.push_back({ "Register Savings with balance 100",
-                              outcome(oe.empty(), oe.empty() ? "registered" : oe),
-                              outcome(fe.empty(), fe.empty() ? "registered" : fe) });
-        }
-        {
-            string oe = atm.registerAccount("New User", "2000000003", "1234", false, 0);
-            string fe = functional::validateNewAccount(bank, "New User", "2000000003", "1234", false, 0);
-            if (fe.empty()) bank = functional::registerAccount(bank, "New User", "2000000003", "1234", false, 0);
-            steps.push_back({ "Register Current with balance 0",
-                              outcome(oe.empty(), "accounts = " + to_string(atm.accountCount())),
-                              outcome(fe.empty(), "accounts = " + to_string(bank.size())) });
-        }
-        //  Print the side-by-side results 
-        int same = 0, n = 0;
-        for (const auto& st : steps) {
-            ++n;
-            bool eq = (st.oop == st.fp);
-            if (eq) ++same;
-            cout << "\n  [" << n << "] " << st.title << "\n";
-            cout << "      OOP : " << st.oop << "\n";
-            cout << "      FP  : " << st.fp << "\n";
-            cout << "      " << (eq ? "=> SAME result" : "=> DIFFERENT result  <-- investigate") << "\n";
-        }
-        cout << "\n  Equivalent results in " << same << " of " << n << " steps.\n";
-
-        // ---- What really differs: how state is handled ----
-        cout << "\n  " << string(60, '-') << "\n";
-        cout << "  HOW STATE IS HANDLED\n";
-        cout << "  " << string(60, '-') << "\n";
-        double initialA = functional::findAccount(initialBank, A)->balance;
-        cout << "  OOP: account A is ONE object, mutated in place.\n"
-            "       Balance now " << money(oopA.getBalance())
-            << " - the original value is gone.\n";
-        cout << "  FP : the starting snapshot is still " << money(initialA)
-            << " (never modified);\n"
-            "       the current state is a different value, " << money(fpA().balance) << ".\n";
-
-        cout << "\n  FP-only tools on A's history:\n";
-        cout << "    accumulate -> total deposits = " << money(functional::totalDeposits(fpA())) << "\n";
-        cout << "    transform  -> recent transactions:\n";
-        for (const auto& line : functional::recentStatement(fpA(), 5))
-            cout << "      " << line << "\n";
-
-        cout << "\n  Summary:\n"
-            "    OOP -> data + behaviour together; objects mutated by methods;\n"
-            "           polymorphism picks Savings/Current rules at runtime.\n"
-            "    FP  -> data and functions separate; immutable snapshots transformed\n"
-            "           by pure functions; rules stored as data; failure = optional.\n";
+    cout << "\n  Summary:\n"
+        "    OOP -> data + behaviour together; objects mutated by methods;\n"
+        "           polymorphism picks Savings/Current rules at runtime.\n"
+        "    FP  -> data and functions separate; immutable snapshots transformed\n"
+        "           by pure functions; rules stored as data; failure = optional.\n";
 }
 
 
-// ============================================================================
-//  MAIN MENU
-//  Option 1 -> interactive OOP ATM
-//  Option 2 -> interactive Functional ATM
-//  Option 3 -> scripted side-by-side comparison using identical inputs
-//  Option 4 -> exit
-//
-//  main() is the ONE place that decides when the program ends. Each ATM
-//  returns an AtmResult:
-//     ReturnToMainMenu -> the user picked "Exit" on the ATM's first menu, so
-//                         we simply loop and show this main menu again.
-//     ExitProgram      -> the customer picked "Exit" (option 8) in the customer
-//                         menu, so we leave main() and the whole program ends.
-//  If the input stream closes, the read helpers throw InputClosed, which is
-//  caught here so the program also ends cleanly in that case.
-// ============================================================================
+
 
 // Printed whenever the program is about to close normally.
 static void printGoodbye() {
@@ -1512,12 +1497,6 @@ int main() {
                     return 0;                  // customer chose Exit: close everything
                 }
                 break;                         // otherwise: back to the main menu
-            case 2:
-                if (functional::runInteractive() == AtmResult::ExitProgram) {
-                    printGoodbye();
-                    return 0;                  // customer chose Exit: close everything
-                }
-                break;
             case 3:
                 runComparison();
                 break;
