@@ -1102,3 +1102,100 @@ namespace functional {
             created.minBalance, created.withdrawLimit, created.locked);
         return s;
     }
+    //  Customer-menu handlers 
+   // Customer option 1: balance inquiry (read-only: no new state).
+    static void uiBalance(const AtmState& s) {
+        if (auto acc = requireLogin(s))
+            cout << "  Balance: " << money(acc->balance) << "\n";
+    }
+
+    // Customer option 2: deposit. Pure deposit() returns the new account; we
+    // store it in a new state and print.
+    static AtmState uiDeposit(AtmState s) {
+        auto acc = requireLogin(s);
+        if (!acc) return s;
+
+        double amt = readAmount("Enter deposit amount: ");
+        string ts = nowTimestamp();
+        // applyOperation = higher-order function; the lambda is the operation.
+        auto updated = applyOperation(*acc, [&](Account a) { return deposit(std::move(a), amt, ts); });
+        if (!updated) {
+            cout << "  [!] Deposit rejected (amount must be greater than zero).\n";
+            return s;
+        }
+        s.bank = withAccount(s.bank, *updated);
+        cout << "  Deposit successful!\n  New balance: " << money(updated->balance) << "\n";
+        return s;
+    }
+
+    // Customer option 3: withdraw. Pure withdraw() validates and returns the new
+    // account or nullopt.
+    static AtmState uiWithdraw(AtmState s) {
+        auto acc = requireLogin(s);
+        if (!acc) return s;
+
+        double amt = readAmount("Enter withdrawal amount: ");
+        auto updated = withdraw(*acc, amt, nowTimestamp());
+        if (!updated) {
+            cout << "  [!] Rejected (amount limit or minimum-balance rule).\n";
+            return s;
+        }
+        s.bank = withAccount(s.bank, *updated);
+        cout << "  Withdrawal successful!\n  New balance: " << money(updated->balance) << "\n";
+        return s;
+    }
+
+    // Customer option 4: transfer. transferBetween() composes debit + credit and
+    // returns a new bank. The destination is checked BEFORE asking for the
+    // amount (same order as the OOP ATM).
+    static AtmState uiTransfer(AtmState s) {
+        auto acc = requireLogin(s);
+        if (!acc) return s;
+
+        string to = readLine("Destination account: ");
+        if (to == acc->number) { cout << "  [!] Cannot transfer to same account.\n"; return s; }
+        if (!findAccount(s.bank, to)) { cout << "  [!] Account not found.\n"; return s; }
+
+        double amt = readAmount("Amount: ");
+        auto newBank = transferBetween(s.bank, acc->number, to, amt, nowTimestamp());
+        if (!newBank) {
+            cout << "  [!] Transfer rejected (amount limit or minimum-balance rule).\n";
+            return s;
+        }
+        s.bank = *newBank;
+        cout << "  Transfer successful!\n  Your new balance: "
+            << money(findAccount(s.bank, acc->number)->balance) << "\n";
+        return s;
+    }
+
+    // Customer option 5: mini statement. transform() builds the lines,
+    // accumulate() the total deposits. Read-only.
+    static void uiStatement(const AtmState& s) {
+        auto acc = requireLogin(s);
+        if (!acc) return;
+
+        cout << "\n  --- MINI STATEMENT (" << acc->type << ") ---\n";
+        if (acc->history.empty()) cout << "  No transactions.\n";
+        for (const auto& line : recentStatement(*acc, 10))
+            cout << "  " << line << "\n";
+        cout << "  Total deposits: " << money(totalDeposits(*acc)) << "\n";
+        cout << "  Current Balance: " << money(acc->balance) << "\n";
+    }
+
+    // Customer option 6: change PIN. Pure changePin() returns the new account or
+    // nullopt.
+    static AtmState uiChangePin(AtmState s) {
+        auto acc = requireLogin(s);
+        if (!acc) return s;
+
+        string oldPin = readLine("Old PIN: ");
+        string newPin = readLine("New 4-digit PIN: ");
+        auto updated = changePin(*acc, oldPin, newPin, nowTimestamp());
+        if (!updated) {
+            cout << "  [!] Failed (wrong old PIN, or new PIN is not 4 digits).\n";
+            return s;
+        }
+        s.bank = withAccount(s.bank, *updated);
+        cout << "  PIN changed successfully.\n";
+        return s;
+    }
