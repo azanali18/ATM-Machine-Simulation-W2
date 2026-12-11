@@ -874,3 +874,57 @@ namespace functional {
     auto applyOperation(A a, Op op) -> decltype(op(std::move(a))) {
         return op(std::move(a));
     }
+
+
+    //  Higher-order helper: chain optional results ("and then") 
+    // If the previous step failed (empty optional), the failure is passed along
+    // and the next function is skipped; otherwise the next function runs on the
+    // value. This is how we compose steps that can fail, without if-chains.
+    template <typename T, typename F>
+    auto andThen(const optional<T>& v, F f) -> decltype(f(*v)) {
+        if (!v) return nullopt;
+        return f(*v);
+    }
+
+    //  FUNCTIONAL COMPOSITION: transfer = debit source, THEN credit target
+    // A pair holds the (source, destination) accounts. If the debit is rejected,
+    // the whole transfer is rejected and nothing changes (no partial transfer).
+    using AccountPair = pair<Account, Account>;
+
+    optional<AccountPair> transfer(const Account& src, const Account& dst,
+        double amt, const string& ts)
+    {
+        return andThen(
+            debit(src, amt, "TRF-OUT->" + dst.number, ts),            // step 1
+            [&](const Account& newSrc) -> optional<AccountPair> {     // step 2
+                return AccountPair{ newSrc,
+                                    credit(dst, amt, "TRF-IN<-" + src.number, ts) };
+            });
+    }
+
+    // Higher-order function that RETURNS a function: "a transfer of this amount".
+    // The returned function can be stored, passed around, or reused.
+    function<optional<AccountPair>(const AccountPair&)>
+        composeTransfer(double amt, string ts) {
+        return [amt, ts](const AccountPair& state) {
+            return transfer(state.first, state.second, amt, ts);
+            };
+    }
+
+    //  Bank-level pure functions (state = vector of accounts) 
+
+    // Looks up an account by number. Returns a copy, or nullopt if not found.
+    optional<Account> findAccount(const Bank& bank, const string& number) {
+        auto it = find_if(bank.begin(), bank.end(),
+            [&](const Account& a) { return a.number == number; });
+        if (it == bank.end()) return nullopt;
+        return *it;
+    }
+
+    // Returns a NEW bank in which the account with the same number is replaced by
+    // "updated". (The bank is taken by value, so the caller's bank is untouched.)
+    Bank withAccount(Bank bank, const Account& updated) {
+        for (auto& a : bank)
+            if (a.number == updated.number) { a = updated; break; }
+        return bank;
+    }
