@@ -1199,3 +1199,78 @@ namespace functional {
         cout << "  PIN changed successfully.\n";
         return s;
     }
+    //  The customer menu 
+    // It is only entered after uiLogin() succeeded; requireLogin() inside every
+    // handler is a second line of defence.
+    static SessionOutcome runCustomerSession(AtmState s) {
+        while (true) {
+            auto acc = requireLogin(s);
+            if (!acc)                                  // nobody logged in: nothing to show
+                return { s, SessionResult::LoggedOut };
+
+            cout << "\n  Welcome, " << acc->holder << " [" << acc->type << "]\n";
+            cout << "  1. Balance Inquiry\n"
+                "  2. Deposit\n"
+                "  3. Withdraw\n"
+                "  4. Transfer\n"
+                "  5. Mini Statement\n"
+                "  6. Change PIN\n"
+                "  7. Logout\n"
+                "  8. Exit\n";
+            int c = readInt("Select: ", 1, 8);
+
+            switch (c) {
+            case 1: uiBalance(s);               break;
+            case 2: s = uiDeposit(s);           break;
+            case 3: s = uiWithdraw(s);          break;
+            case 4: s = uiTransfer(s);          break;
+            case 5: uiStatement(s);             break;
+            case 6: s = uiChangePin(s);         break;
+            case 7:
+                s.user.clear();                                  // new state: logged out
+                cout << "  Logged out. Thank you!\n";
+                return { s, SessionResult::LoggedOut };
+            default:                                             // 8
+                s.user.clear();                                  // log out first, then...
+                cout << "  Exiting the ATM. Goodbye!\n";
+                return { s, SessionResult::ExitProgram };        // ...ask for a full exit
+            }
+        }
+    }
+
+    // ---- The interactive functional ATM (first menu) ----------------------------
+    //   1 Insert Card  -> uiLogin(); on success open the customer session
+    //   2 Show All     -> list accounts (no PINs)
+    //   3 Add Account  -> registration form
+    //   4 Exit         -> return ReturnToMainMenu (main shows the main menu)
+    // If the customer picks Exit (8) inside the session, it reports ExitProgram
+    // and we immediately pass that request on to main().
+    AtmResult runInteractive() {
+        AtmState state{ seedBank(), "" };      // initial immutable-style state
+
+        while (true) {
+            cout << "\n  ATM Machine through Functional implementation\n"
+                "  1. Insert Card (Login)\n"
+                "  2. Show All Accounts\n"
+                "  3. Add New Account\n"
+                "  4. Exit\n";
+
+            int c = readInt("Select: ", 1, 4);
+            switch (c) {
+            case 1: {
+                state = uiLogin(state);
+                if (!state.user.empty()) {                       // login succeeded
+                    SessionOutcome outcome = runCustomerSession(state);
+                    state = outcome.state;                       // keep any changes
+                    if (outcome.result == SessionResult::ExitProgram)
+                        return AtmResult::ExitProgram;           // propagate to main()
+                    // LoggedOut: simply loop and show this first menu again.
+                }
+                break;
+            }
+            case 2: uiShowAccounts(state);    break;
+            case 3: state = uiAddAccount(state); break;
+            default: return AtmResult::ReturnToMainMenu;         // 4
+            }
+        }
+    }
