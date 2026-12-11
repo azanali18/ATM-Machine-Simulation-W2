@@ -1421,3 +1421,92 @@ namespace functional {
                               outcome(oe.empty(), "accounts = " + to_string(atm.accountCount())),
                               outcome(fe.empty(), "accounts = " + to_string(bank.size())) });
         }
+        //  Print the side-by-side results 
+        int same = 0, n = 0;
+        for (const auto& st : steps) {
+            ++n;
+            bool eq = (st.oop == st.fp);
+            if (eq) ++same;
+            cout << "\n  [" << n << "] " << st.title << "\n";
+            cout << "      OOP : " << st.oop << "\n";
+            cout << "      FP  : " << st.fp << "\n";
+            cout << "      " << (eq ? "=> SAME result" : "=> DIFFERENT result  <-- investigate") << "\n";
+        }
+        cout << "\n  Equivalent results in " << same << " of " << n << " steps.\n";
+
+        // ---- What really differs: how state is handled ----
+        cout << "\n  " << string(60, '-') << "\n";
+        cout << "  HOW STATE IS HANDLED\n";
+        cout << "  " << string(60, '-') << "\n";
+        double initialA = functional::findAccount(initialBank, A)->balance;
+        cout << "  OOP: account A is ONE object, mutated in place.\n"
+            "       Balance now " << money(oopA.getBalance())
+            << " - the original value is gone.\n";
+        cout << "  FP : the starting snapshot is still " << money(initialA)
+            << " (never modified);\n"
+            "       the current state is a different value, " << money(fpA().balance) << ".\n";
+
+        cout << "\n  FP-only tools on A's history:\n";
+        cout << "    accumulate -> total deposits = " << money(functional::totalDeposits(fpA())) << "\n";
+        cout << "    transform  -> recent transactions:\n";
+        for (const auto& line : functional::recentStatement(fpA(), 5))
+            cout << "      " << line << "\n";
+
+        cout << "\n  Summary:\n"
+            "    OOP -> data + behaviour together; objects mutated by methods;\n"
+            "           polymorphism picks Savings/Current rules at runtime.\n"
+            "    FP  -> data and functions separate; immutable snapshots transformed\n"
+            "           by pure functions; rules stored as data; failure = optional.\n";
+}
+
+
+// ============================================================================
+//  MAIN MENU
+//  Option 1 -> interactive OOP ATM
+//  Option 2 -> interactive Functional ATM
+//  Option 3 -> scripted side-by-side comparison using identical inputs
+//  Option 4 -> exit
+//
+//  main() is the ONE place that decides when the program ends. Each ATM
+//  returns an AtmResult:
+//     ReturnToMainMenu -> the user picked "Exit" on the ATM's first menu, so
+//                         we simply loop and show this main menu again.
+//     ExitProgram      -> the customer picked "Exit" (option 8) in the customer
+//                         menu, so we leave main() and the whole program ends.
+//  If the input stream closes, the read helpers throw InputClosed, which is
+//  caught here so the program also ends cleanly in that case.
+// ============================================================================
+
+// Printed whenever the program is about to close normally.
+static void printGoodbye() {
+    cout << "\n  Thank you for using the ATM Machine. Goodbye!\n";
+}
+
+int main() {
+#ifdef _WIN32
+    system("title ATM - W2 Worked Example");   // sets the console window title
+#endif
+
+    try {
+        while (true) {
+            cout << "\n  ATM Machine W2 Project\n";
+            cout << "  One problem solved using two paradigms\n";
+            cout << "  Main Menu\n";
+            cout << "  1. Run OOP Implementation\n";
+            cout << "  2. Run Functional Implementation\n";
+            cout << "  3. Compare OOP and FP\n";
+            cout << "  4. Exit\n";
+            cout << string(60, '-') << "\n";
+
+            int c = readInt("Select: ", 1, 4);
+            switch (c) {
+            case 1:
+                if (runOOPATM() == AtmResult::ExitProgram) {
+                    printGoodbye();
+                    return 0;                  // customer chose Exit: close everything
+                }
+                break;                         // otherwise: back to the main menu
+            case 2:
+                if (functional::runInteractive() == AtmResult::ExitProgram) {
+                    printGoodbye();
+                    return 0;                  // customer chose Exit: close everything
