@@ -929,3 +929,75 @@ namespace functional {
             if (a.number == updated.number) { a = updated; break; }
         return bank;
     }
+
+    // Pure validation for registration: "" when OK, else the reason. Uses the same
+    // shared rules as the OOP version.
+    string validateNewAccount(const Bank& bank, const string& name, const string& number,
+        const string& pin, bool savings, double balance)
+    {
+        return rules::checkNewAccount(name, number, pin, savings, balance,
+            findAccount(bank, number).has_value());
+    }
+
+    // Returns a NEW bank containing the extra account. (Invalid details give back
+    // an unchanged copy of the bank - callers should validate first.)
+    Bank registerAccount(Bank bank, const string& name, const string& number,
+        const string& pin, bool savings, double balance)
+    {
+        if (!validateNewAccount(bank, name, number, pin, savings, balance).empty())
+            return bank;
+        bank.push_back(makeAccountOfType(number, name, pin, balance, savings));
+        return bank;
+    }
+
+    // Transfers between two accounts in the bank. Returns the NEW bank, or
+    // nullopt when the transfer is not allowed (unknown/same account, rule broken).
+    optional<Bank> transferBetween(const Bank& bank, const string& from, const string& to,
+        double amt, const string& ts)
+    {
+        if (from == to) return nullopt;
+        auto src = findAccount(bank, from);
+        auto dst = findAccount(bank, to);
+        if (!src || !dst) return nullopt;
+
+        auto result = composeTransfer(amt, ts)(AccountPair{ *src, *dst });
+        return andThen(result, [&](const AccountPair& p) -> optional<Bank> {
+            return withAccount(withAccount(bank, p.first), p.second);
+            });
+    }
+
+    // --- Reduce with std::accumulate: total deposits in the history ---
+    // Folds the whole history into one number without any loop or mutable variable.
+    double totalDeposits(const Account& a) {
+        return accumulate(a.history.begin(), a.history.end(), 0.0,
+            [](double sum, const Transaction& t) {
+                return sum + (t.type == "DEPOSIT" ? t.amount : 0.0);
+            });
+    }
+
+    // --- Map with std::transform: turn the last N transactions into text lines ---
+    // Same column layout as the OOP mini statement.
+    vector<string> recentStatement(const Account& a, size_t n = 10) {
+        size_t start = (a.history.size() > n) ? a.history.size() - n : 0;
+        vector<string> out;
+        transform(a.history.begin() + static_cast<ptrdiff_t>(start), a.history.end(),
+            back_inserter(out),
+            [](const Transaction& t) {
+                ostringstream os;
+                os << left << setw(22) << t.type
+                    << setw(12) << fixed << setprecision(2) << t.amount
+                    << setw(14) << t.balanceAfter
+                    << "  " << t.timestamp;
+                return os.str();
+            });
+        return out;
+    }
+
+    // Builds the starting bank from the shared sample accounts.
+    Bank seedBank() {
+        Bank bank;
+        for (const auto& s : SEED_ACCOUNTS)
+            bank.push_back(makeAccountOfType(s.number, s.name, s.pin, s.balance, s.savings));
+        return bank;
+    }
+
